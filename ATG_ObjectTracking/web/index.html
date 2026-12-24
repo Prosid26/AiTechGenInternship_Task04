@@ -1,0 +1,1746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATG_ObjectTracking — AI Vision Workspace</title>
+  <style>
+    :root {
+      --bg-0: #07090d;
+      --bg-1: #0d1117;
+      --bg-2: #131922;
+      --bg-3: #1b2330;
+      --border: #242f40;
+      --border-soft: rgba(148, 163, 184, 0.14);
+      --text: #e6edf3;
+      --muted: #8b9bb0;
+      --accent: #38bdf8;
+      --accent-2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 12% 0%, #101926 0%, var(--bg-0) 48%);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      font-size: 14px;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    aside {
+      background: rgba(10, 14, 20, 0.94);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #07090d;
+      font-size: 15px;
+      flex-shrink: 0;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.25);
+    }
+
+    .brand-title { font-weight: 700; font-size: 14px; letter-spacing: 0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 9px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.16s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-2);
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .side-footer {
+      margin-top: auto;
+      padding: 12px;
+      background: var(--bg-1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--warn);
+      box-shadow: 0 0 8px var(--warn);
+    }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .dot.err { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    /* Main Content */
+    main {
+      padding: 22px 26px 40px;
+      max-width: 1420px;
+      width: 100%;
+    }
+
+    .banner {
+      display: none;
+      margin-bottom: 16px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      background: rgba(248, 113, 113, 0.10);
+      color: #fecaca;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .banner.show { display: flex; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+    .subtitle { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+
+    .pill-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-1);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .pill strong { color: var(--text); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Grid & Cards */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .grid-asym { display: grid; grid-template-columns: 1.65fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+    .card {
+      background: rgba(13, 17, 23, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-title { font-weight: 600; font-size: 14px; margin: 0; }
+    .card-note { color: var(--muted); font-size: 12px; }
+
+    .kpi-label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi-value { font-size: 26px; font-weight: 700; margin-top: 4px; font-family: var(--mono); }
+    .kpi-sub { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+
+    /* Controls */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--bg-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .btn:hover { background: var(--bg-3); border-color: #36455d; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: transparent;
+      color: #fff;
+      font-weight: 600;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-danger { border-color: rgba(248, 113, 113, 0.4); color: #fca5a5; }
+    .btn-danger:hover { background: rgba(248, 113, 113, 0.14); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .field { margin-bottom: 12px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* Canvas & Video */
+    .stage {
+      background: #05070a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      aspect-ratio: 16 / 9;
+      display: grid;
+      place-items: center;
+    }
+    .stage canvas, .stage video, .stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .stage-overlay-hint {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 13px;
+      pointer-events: none;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      margin-bottom: 14px;
+    }
+    .dropzone:hover, .dropzone.drag {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.06);
+      color: var(--text);
+    }
+
+    /* Progress */
+    .progress-wrap {
+      height: 10px;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .mono { font-family: var(--mono); }
+
+    /* Badges */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--mono);
+      border: 1px solid transparent;
+    }
+    .b-ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.3); }
+    .b-info { background: rgba(56, 189, 248, 0.14); color: var(--accent); border-color: rgba(56, 189, 248, 0.3); }
+    .b-warn { background: rgba(251, 191, 36, 0.14); color: var(--warn); border-color: rgba(251, 191, 36, 0.3); }
+    .b-err { background: rgba(248, 113, 113, 0.14); color: var(--danger); border-color: rgba(248, 113, 113, 0.3); }
+    .b-vio { background: rgba(167, 139, 250, 0.14); color: var(--accent-2); border-color: rgba(167, 139, 250, 0.3); }
+
+    /* Event log */
+    .event-list {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .event-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-0);
+      border: 1px solid var(--border-soft);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      background: var(--bg-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 99;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .density-meter {
+      height: 14px;
+      border-radius: 999px;
+      background: var(--bg-0);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      margin: 8px 0;
+    }
+    .density-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #34d399, #fbbf24, #f87171);
+      transition: width 0.3s ease;
+    }
+
+    @media (max-width: 1060px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { position: relative; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; }
+      nav { flex-direction: row; flex-wrap: wrap; }
+      .side-footer { margin-top: 0; margin-left: auto; }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-asym, .grid-3, .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside>
+    <div class="brand">
+      <div class="brand-logo">AT</div>
+      <div>
+        <div class="brand-title">ATG_ObjectTracking</div>
+        <div class="brand-sub">Sightline AI Vision Studio</div>
+      </div>
+    </div>
+
+    <nav id="nav">
+      <button class="nav-btn active" data-tab="command">Command Center</button>
+      <button class="nav-btn" data-tab="live">Live Vision</button>
+      <button class="nav-btn" data-tab="video">Video Intelligence</button>
+      <button class="nav-btn" data-tab="analytics">Analytics</button>
+      <button class="nav-btn" data-tab="models">Model Lab</button>
+      <button class="nav-btn" data-tab="history">History & Zones</button>
+    </nav>
+
+    <div class="side-footer">
+      <div class="status-row">
+        <span class="dot" id="healthDot"></span>
+        <span id="healthText">Checking API...</span>
+      </div>
+      <div>DB: <span class="mono" id="sideDb">—</span></div>
+      <div>Model: <span class="mono" id="sideModel">—</span></div>
+      <div>Uptime: <span class="mono" id="sideUptime">—</span></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="banner" id="backendBanner">
+      <div id="backendBannerMsg">Backend API appears unreachable. If running on Render free tier, it may be waking up.</div>
+      <button class="btn btn-sm" id="retryHealthBtn">Retry Now</button>
+    </div>
+
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Command Center</h1>
+        <p class="subtitle" id="pageSub">Real-time YOLO11/YOLOv8 + ByteTrack/BoT-SORT vision telemetry and controls</p>
+      </div>
+      <div class="pill-group">
+        <span class="pill">Tracker: <strong id="topTracker">bytetrack</strong></span>
+        <span class="pill">Tier: <strong id="topTier">—</strong></span>
+        <span class="pill">imgsz: <strong id="topImgsz">416</strong></span>
+      </div>
+    </div>
+
+    <!-- 1. COMMAND CENTER -->
+    <section class="tab-panel active" id="tab-command">
+      <div class="grid-4">
+        <div class="card">
+          <div class="kpi-label">Saved Sessions</div>
+          <div class="kpi-value" id="kpiSessions">0</div>
+          <div class="kpi-sub">Total tracked runs in database</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Total Unique Tracks</div>
+          <div class="kpi-value" id="kpiTracks">0</div>
+          <div class="kpi-sub">Across recorded sessions</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Active Zones & Lines</div>
+          <div class="kpi-value" id="kpiZones">0</div>
+          <div class="kpi-sub">Configured spatial rules</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Recent Alerts</div>
+          <div class="kpi-value" id="kpiAlerts">0</div>
+          <div class="kpi-sub">Occupancy, dwell & density triggers</div>
+        </div>
+      </div>
+
+      <div class="grid-asym">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Quick Launch</h3>
+            <span class="card-note">Zero-setup end-to-end verification</span>
+          </div>
+          <p class="card-note" style="margin-top:0;line-height:1.5">
+            Run the built-in synthetic moving-objects demo scene immediately with no external video files or GPU required, or stream your browser webcam directly into the FastAPI vision pipeline.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+            <button class="btn btn-primary" id="quickDemoBtn">Launch Synthetic Demo</button>
+            <button class="btn" id="quickLiveBtn">Open Live Vision</button>
+            <button class="btn" id="quickRefreshBtn">Refresh Telemetry</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Hardware & Runtime Profile</h3>
+            <span class="badge b-info" id="hwBadge">auto</span>
+          </div>
+          <div style="display:grid;gap:6px;font-size:12.5px">
+            <div>OS: <span class="mono" id="hwOs">—</span></div>
+            <div>Python: <span class="mono" id="hwPy">—</span></div>
+            <div>CPU Cores / Thread Cap: <span class="mono" id="hwCpu">—</span></div>
+            <div>RAM: <span class="mono" id="hwRam">—</span></div>
+            <div>Recommended Model / imgsz: <span class="mono" id="hwRec">—</span></div>
+            <div>Model Loaded in RAM: <span class="mono" id="hwLoaded">false</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Recent Sessions</h3>
+            <button class="btn btn-sm" data-goto="history">Manage All</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Session</th><th>Tracker</th><th>Status</th><th>Tracks</th><th>Action</th></tr></thead>
+              <tbody id="cmdSessionsBody"><tr><td colspan="5" class="card-note">No sessions yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Live Event Feed</h3>
+            <span class="card-note">Crossings, entries & alerts</span>
+          </div>
+          <div class="event-list" id="cmdEventsList"><div class="card-note">No events recorded yet.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. LIVE VISION -->
+    <section class="tab-panel" id="tab-live">
+      <div class="grid-asym">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Live Webcam / Frame Stream</h3>
+            <div class="pill-group">
+              <span class="badge b-info" id="liveTransport">idle</span>
+              <span class="pill">FPS: <strong id="liveFps">0.0</strong></span>
+              <span class="pill">Latency: <strong id="liveMs">0 ms</strong></span>
+            </div>
+          </div>
+          <div class="stage">
+            <canvas id="liveCanvas" width="640" height="360"></canvas>
+            <video id="webcamVideo" playsinline muted style="display:none"></video>
+            <div class="stage-overlay-hint" id="liveHint">Click "Start Webcam" to stream browser frames (getUserMedia), or click "Send Test Frame" for a headless preview.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn btn-primary" id="startCamBtn">Start Webcam</button>
+            <button class="btn btn-danger" id="stopCamBtn" disabled>Stop Webcam</button>
+            <button class="btn" id="sendTestFrameBtn">Send Test Frame</button>
+            <button class="btn" id="resetLiveBtn">Reset Session</button>
+          </div>
+          <div class="card-note" id="liveWarning" style="margin-top:8px;color:var(--warn)"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Tracking Parameters</h3>
+            <span class="mono card-note" id="liveSessionLabel">—</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="liveTracker">Tracker</label>
+              <select id="liveTracker">
+                <option value="bytetrack">ByteTrack (Fast CPU)</option>
+                <option value="botsort">BoT-SORT (Re-ID + GMC)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="liveModel">Model</label>
+              <select id="liveModel"></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="liveBackend">Detector Backend</label>
+              <select id="liveBackend">
+                <option value="auto">Auto (YOLO -> fallback)</option>
+                <option value="yolo">YOLO only</option>
+                <option value="synthetic">Synthetic CV detector</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="liveImgsz">Image Size (imgsz)</label>
+              <select id="liveImgsz">
+                <option value="224">224</option>
+                <option value="320">320</option>
+                <option value="416" selected>416 (recommended)</option>
+                <option value="640">640</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="liveConf">Confidence Threshold: <span class="mono" id="liveConfVal">0.35</span></label>
+            <input type="range" id="liveConf" min="0.1" max="0.9" step="0.05" value="0.35" />
+          </div>
+          <div class="field">
+            <label for="liveIou">IoU Threshold: <span class="mono" id="liveIouVal">0.45</span></label>
+            <input type="range" id="liveIou" min="0.1" max="0.9" step="0.05" value="0.45" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="liveClasses">Class Filter (comma-sep)</label>
+              <input type="text" id="liveClasses" placeholder="person, car, truck" />
+            </div>
+            <div class="field">
+              <label for="livePpm">Calibration (px/m)</label>
+              <input type="number" id="livePpm" value="18" min="1" max="200" step="1" />
+            </div>
+          </div>
+          <div class="card-header" style="margin-top:8px;margin-bottom:6px">
+            <span class="card-title" style="font-size:13px">Active Tracks</span>
+            <span class="mono card-note" id="liveTrackCount">0 active</span>
+          </div>
+          <div class="table-wrap" style="max-height:175px;overflow-y:auto">
+            <table>
+              <thead><tr><th>ID</th><th>Class</th><th>Conf</th><th>px/s</th><th>km/h*</th></tr></thead>
+              <tbody id="liveTracksBody"><tr><td colspan="5" class="card-note">Waiting for frames...</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VIDEO INTELLIGENCE -->
+    <section class="tab-panel" id="tab-video">
+      <div class="grid-asym">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Video Upload & Synthetic Demo</h3>
+            <span class="badge b-info" id="videoStatusBadge">idle</span>
+          </div>
+
+          <div class="dropzone" id="dropzone">
+            <strong>Drop MP4 / AVI / MOV / WebM here</strong> or click to browse
+            <input type="file" id="videoFileInput" accept=".mp4,.avi,.mov,.mkv,.webm" style="display:none" />
+            <div id="selectedFileLabel" class="mono card-note" style="margin-top:6px">No file selected</div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+            <button class="btn btn-primary" id="startUploadBtn">Process Uploaded Video</button>
+            <button class="btn" id="startDemoBtn">Run Synthetic Demo Scene</button>
+          </div>
+
+          <div class="card-header" style="margin-bottom:4px">
+            <span class="card-title" style="font-size:13px">Processing Progress</span>
+            <span class="mono card-note" id="videoProgressLabel">0 / 0 frames</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" id="videoProgressBar"></div></div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn btn-sm" id="ctrlPauseBtn" disabled>Pause</button>
+            <button class="btn btn-sm" id="ctrlResumeBtn" disabled>Resume</button>
+            <button class="btn btn-sm btn-danger" id="ctrlStopBtn" disabled>Stop</button>
+            <button class="btn btn-sm" id="ctrlResetBtn" disabled>Reset</button>
+            <button class="btn btn-sm" id="openAnalyticsBtn" disabled>View Analytics</button>
+            <a class="btn btn-sm" id="downloadVideoLink" href="#" style="display:none" download>Download Annotated MP4</a>
+          </div>
+
+          <div class="stage" style="margin-top:14px">
+            <video id="annotatedVideo" controls playsinline></video>
+            <div class="stage-overlay-hint" id="videoHint">Annotated video playback appears here once processing finishes.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Job Configuration</h3>
+            <span class="mono card-note" id="videoSessionId">—</span>
+          </div>
+          <div class="field">
+            <label for="vidTracker">Tracker Algorithm</label>
+            <select id="vidTracker">
+              <option value="bytetrack">ByteTrack (Fast CPU)</option>
+              <option value="botsort">BoT-SORT (Re-ID + GMC)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="vidModel">Model Checkpoint</label>
+            <select id="vidModel"></select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="vidDemoFrames">Demo Frames</label>
+              <input type="number" id="vidDemoFrames" value="90" min="15" max="300" step="15" />
+            </div>
+            <div class="field">
+              <label for="vidSkip">Frame Skip</label>
+              <input type="number" id="vidSkip" value="1" min="1" max="10" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="vidConf">Confidence</label>
+              <input type="number" id="vidConf" value="0.35" min="0.1" max="0.95" step="0.05" />
+            </div>
+            <div class="field">
+              <label for="vidPpm">Calibration (px/m)</label>
+              <input type="number" id="vidPpm" value="18" min="1" max="200" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="vidCrowd">Crowd Alert Threshold</label>
+            <input type="number" id="vidCrowd" value="5" min="1" max="100" />
+          </div>
+          <div class="card-note" style="line-height:1.5;margin-top:8px">
+            Videos are streamed frame-by-frame via OpenCV without buffering decoded frames in RAM, keeping memory usage safe for 512 MB cloud deployments.
+          </div>
+          <div id="vidMiniStats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+            <div style="background:var(--bg-0);border:1px solid var(--border-soft);border-radius:8px;padding:10px">
+              <div class="kpi-label">Unique Tracks</div>
+              <div class="mono" style="font-size:18px;font-weight:700" id="vidStatTracks">0</div>
+            </div>
+            <div style="background:var(--bg-0);border:1px solid var(--border-soft);border-radius:8px;padding:10px">
+              <div class="kpi-label">Avg ms/frame</div>
+              <div class="mono" style="font-size:18px;font-weight:700" id="vidStatMs">0.0</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ANALYTICS -->
+    <section class="tab-panel" id="tab-analytics">
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <label for="analyticsSessionSelect" style="margin:0">Session:</label>
+            <select id="analyticsSessionSelect" style="width:280px"></select>
+            <button class="btn btn-sm" id="loadAnalyticsBtn">Load Report</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <a class="btn btn-sm" id="exportCsvBtn" href="#">Export CSV</a>
+            <a class="btn btn-sm" id="exportJsonBtn" href="#">Export JSON</a>
+            <a class="btn btn-sm" id="exportMdBtn" href="#">Export Markdown</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="kpi-label">Crowd Density Score</div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between">
+            <div class="kpi-value" id="anDensityVal">0.000</div>
+            <span class="badge b-ok" id="anDensityLevel">low</span>
+          </div>
+          <div class="density-meter"><div class="density-fill" id="anDensityBar"></div></div>
+          <div class="kpi-sub" id="anDensitySub">Peak density: 0.000 | Alert threshold: 6</div>
+        </div>
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px">
+            <h3 class="card-title">Virtual Line Crossings</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Line</th><th>IN</th><th>OUT</th><th>Total</th></tr></thead>
+              <tbody id="anLinesBody"><tr><td colspan="4" class="card-note">No session loaded.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header" style="margin-bottom:8px">
+            <h3 class="card-title">Polygon Zones & Dwell Time</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Zone</th><th>Visits</th><th>Peak</th><th>Avg Dwell</th></tr></thead>
+              <tbody id="anZonesBody"><tr><td colspan="4" class="card-note">No session loaded.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-asym">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Measured Pixel Speed vs Calibrated Estimate</h3>
+            <span class="card-note" id="anCalibrationNote">18 px/m</span>
+          </div>
+          <div class="table-wrap" style="max-height:300px;overflow-y:auto">
+            <table>
+              <thead><tr><th>ID</th><th>Class</th><th>Dist (px)</th><th>Measured px/s</th><th>Est. Avg km/h</th><th>Peak km/h</th><th>Dwell (s)</th></tr></thead>
+              <tbody id="anSpeedBody"><tr><td colspan="7" class="card-note">No tracks available.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">2D Spatial Heatmap Overlay</h3>
+            <span class="badge b-vio">INFERNO</span>
+          </div>
+          <div class="stage">
+            <img id="heatmapImg" alt="Spatial heatmap overlay" style="display:none" />
+            <div class="stage-overlay-hint" id="heatmapHint">Load a completed or active session to view its spatial occupancy heatmap.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Alert & Lifecycle Event Log</h3>
+          <span class="card-note" id="anEventsCount">0 events</span>
+        </div>
+        <div class="event-list" id="anEventsList"><div class="card-note">No events loaded.</div></div>
+      </div>
+    </section>
+
+    <!-- 5. MODEL LAB -->
+    <section class="tab-panel" id="tab-models">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">YOLO11 & YOLOv8 Model Catalog</h3>
+            <div class="card-note">Lazy-loaded on first inference to keep Render free-tier memory footprint low.</div>
+          </div>
+          <div class="pill-group" id="taskFilters">
+            <button class="btn btn-sm" data-task="all">All</button>
+            <button class="btn btn-sm" data-task="detect">Detect</button>
+            <button class="btn btn-sm" data-task="segment">Segment</button>
+            <button class="btn btn-sm" data-task="classify">Classify</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Model</th><th>Family</th><th>Task</th><th>Params (M)</th><th>Size (MB)</th><th>imgsz</th><th>CPU</th><th>State</th><th>Action</th></tr></thead>
+            <tbody id="modelsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">CPU Inference Benchmark</h3>
+            <span class="badge b-info">On-Demand</span>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="benchModel">Model</label>
+              <select id="benchModel"></select>
+            </div>
+            <div class="field">
+              <label for="benchBackend">Backend</label>
+              <select id="benchBackend">
+                <option value="synthetic">Synthetic CV (instant, offline)</option>
+                <option value="auto">Auto (YOLO -> fallback)</option>
+                <option value="yolo">YOLO (loads weights)</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="benchImgsz">imgsz</label>
+              <select id="benchImgsz">
+                <option value="224">224</option>
+                <option value="320">320</option>
+                <option value="416" selected>416</option>
+                <option value="640">640</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="benchIter">Iterations</label>
+              <input type="number" id="benchIter" value="3" min="1" max="10" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="runBenchBtn">Run Benchmark</button>
+          <div id="benchResult" style="margin-top:12px;font-size:12.5px;color:var(--muted)"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Tracker & Calibration Presets</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Preset</th><th>Model</th><th>Tracker</th><th>imgsz</th><th>px/m</th></tr></thead>
+              <tbody id="modelConfigsBody"></tbody>
+            </table>
+          </div>
+          <p class="card-note" style="margin-top:12px;line-height:1.5">
+            Both <strong>ByteTrack</strong> (2-stage high/low-conf Kalman + SciPy Hungarian) and <strong>BoT-SORT</strong> (ByteTrack + HSV appearance Re-ID & Lucas-Kanade GMC) run in pure Python/NumPy/SciPy with zero <code>lap</code> or <code>filterpy</code> build dependencies.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. HISTORY & ZONES -->
+    <section class="tab-panel" id="tab-history">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-header">
+          <h3 class="card-title">Saved Detection Sessions</h3>
+          <button class="btn btn-sm" id="refreshHistoryBtn">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Source</th><th>Model</th><th>Tracker</th><th>Status</th><th>Frames</th><th>Tracks</th><th>Actions</th></tr></thead>
+            <tbody id="historyBody"><tr><td colspan="9" class="card-note">No sessions found.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-asym">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Configured Zones & Virtual Lines</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Name</th><th>Type</th><th>Color</th><th>Occ. Alert</th><th>Dwell (s)</th><th>Action</th></tr></thead>
+              <tbody id="zonesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">Create / Update Zone or Line Preset</h3>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="zoneName">Name</label>
+              <input type="text" id="zoneName" placeholder="South Entry Line" />
+            </div>
+            <div class="field">
+              <label for="zoneType">Type</label>
+              <select id="zoneType">
+                <option value="line">Virtual Line</option>
+                <option value="polygon">Polygon Zone</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="zonePoints">Normalized Points JSON ([[x,y], ...])</label>
+            <input type="text" id="zonePoints" value="[[0.15, 0.50], [0.85, 0.50]]" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="zoneColor">Color</label>
+              <input type="text" id="zoneColor" value="#34d399" />
+            </div>
+            <div class="field">
+              <label for="zoneAlert">Occupancy / Cross Alert</label>
+              <input type="number" id="zoneAlert" value="3" min="0" max="500" />
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="zoneDwell">Dwell Alert (sec)</label>
+              <input type="number" id="zoneDwell" value="2.5" min="0" step="0.5" />
+            </div>
+            <div class="field">
+              <label for="zoneInLabel">IN / OUT Labels</label>
+              <input type="text" id="zoneInLabel" value="IN,OUT" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="saveZoneBtn">Save Preset</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = {
+    activeTab: "command",
+    config: null,
+    models: [],
+    taskFilter: "all",
+    sessions: [],
+    zones: [],
+    activeVideoSessionId: null,
+    videoPollTimer: null,
+    selectedUploadFile: null,
+    liveSessionId: "live-" + Math.random().toString(36).slice(2, 8),
+    camStream: null,
+    camRunning: false,
+    camLoopTimer: null,
+    ws: null,
+    wsReady: false,
+    inFlightFrame: false,
+    healthRetries: 0,
+    maxHealthRetries: 4,
+    healthRetryTimer: null,
+  };
+
+  const tabMeta = {
+    command: ["Command Center", "Real-time YOLO11/YOLOv8 + ByteTrack/BoT-SORT vision telemetry and controls"],
+    live: ["Live Vision", "Browser getUserMedia webcam stream with WebSocket tracking and HTTP fallback"],
+    video: ["Video Intelligence", "Stream-process uploaded MP4/AVI/MOV videos or the synthetic demo scene"],
+    analytics: ["Analytics", "Line crossings, polygon dwell times, crowd density, pixel vs km/h speed & heatmaps"],
+    models: ["Model Lab", "YOLO11/YOLOv8 detect, segment & classify catalog with CPU benchmarking"],
+    history: ["History & Zones", "Manage recorded tracking sessions and virtual line / polygon presets"],
+  };
+
+  function toast(msg, isErr = false) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.style.borderColor = isErr ? "rgba(248,113,113,0.5)" : "var(--border)";
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 3200);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (c) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[c]));
+  }
+
+  function statusBadge(status) {
+    const s = String(status || "").toLowerCase();
+    if (s === "completed") return `<span class="badge b-ok">${escapeHtml(s)}</span>`;
+    if (s === "running") return `<span class="badge b-info">${escapeHtml(s)}</span>`;
+    if (s === "paused") return `<span class="badge b-warn">${escapeHtml(s)}</span>`;
+    if (s === "failed" || s === "stopped") return `<span class="badge b-err">${escapeHtml(s)}</span>`;
+    return `<span class="badge b-vio">${escapeHtml(s || "unknown")}</span>`;
+  }
+
+  async function api(path, options = {}) {
+    const res = await fetch(path, options);
+    if (!res.ok) {
+      let detail = `${res.status} ${res.statusText}`;
+      try {
+        const body = await res.json();
+        detail = body.detail || detail;
+      } catch (_) {}
+      throw new Error(detail);
+    }
+    return res.json();
+  }
+
+  function switchTab(tab) {
+    state.activeTab = tab;
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+    document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+    const [title, sub] = tabMeta[tab] || tabMeta.command;
+    $("pageTitle").textContent = title;
+    $("pageSub").textContent = sub;
+    if (tab === "analytics") populateSessionSelect();
+    if (tab === "history") loadHistoryAndZones();
+  }
+
+  document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+  document.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.goto)));
+
+  /* Health check with bounded retries */
+  async function checkHealth(manual = false) {
+    if (manual) state.healthRetries = 0;
+    clearTimeout(state.healthRetryTimer);
+    try {
+      const data = await api("/health");
+      $("healthDot").className = "dot ok";
+      $("healthText").textContent = "API Online";
+      $("sideUptime").textContent = `${data.uptime_sec ?? 0}s`;
+      $("hwLoaded").textContent = String(Boolean(data.model_loaded));
+      $("backendBanner").classList.remove("show");
+      state.healthRetries = 0;
+      return true;
+    } catch (err) {
+      $("healthDot").className = "dot err";
+      $("healthText").textContent = "Unreachable";
+      state.healthRetries += 1;
+      const retryNote = state.healthRetries <= state.maxHealthRetries
+        ? ` Retrying (${state.healthRetries}/${state.maxHealthRetries})...`
+        : " Bounded retries paused — click Retry Now when ready.";
+      $("backendBannerMsg").textContent = `Backend API unreachable (${err.message}).${retryNote}`;
+      $("backendBanner").classList.add("show");
+      if (state.healthRetries <= state.maxHealthRetries) {
+        const delay = Math.min(12000, 1500 * Math.pow(2, state.healthRetries - 1));
+        state.healthRetryTimer = setTimeout(() => checkHealth(false), delay);
+      }
+      return false;
+    }
+  }
+
+  $("retryHealthBtn").addEventListener("click", () => checkHealth(true).then((ok) => ok && bootstrap()));
+
+  async function bootstrap() {
+    const ok = await checkHealth(false);
+    if (!ok) return;
+    try {
+      const [cfg, hw, modelsData, sessionsData, zonesData, eventsData] = await Promise.all([
+        api("/api/config"),
+        api("/api/hardware"),
+        api("/api/models"),
+        api("/api/sessions"),
+        api("/api/zones"),
+        api("/api/events?limit=25"),
+      ]);
+
+      state.config = cfg;
+      state.models = modelsData.models || [];
+      state.sessions = sessionsData.sessions || [];
+      state.zones = zonesData.zones || [];
+
+      $("sideDb").textContent = cfg.database?.backend || "sqlite";
+      $("sideModel").textContent = cfg.default_model || "yolo11n.pt";
+      $("topTracker").textContent = cfg.default_tracker || "bytetrack";
+      $("topTier").textContent = hw.tier || "cpu";
+      $("topImgsz").textContent = String(hw.recommended_imgsz || 416);
+
+      $("hwBadge").textContent = hw.tier || "cpu";
+      $("hwOs").textContent = hw.os || "—";
+      $("hwPy").textContent = hw.python_version || "—";
+      $("hwCpu").textContent = `${hw.cpu_count || 1} / cap ${hw.thread_cap || 1}`;
+      $("hwRam").textContent = hw.ram_gb ? `${hw.ram_gb} GB` : "Auto / Container";
+      $("hwRec").textContent = `${hw.recommended_model} @ ${hw.recommended_imgsz}`;
+      $("hwLoaded").textContent = String(Boolean(cfg.model_loaded));
+
+      fillModelSelects();
+      renderModelsTable();
+      renderModelConfigs(cfg.model_configs || []);
+      renderSessionsTables();
+      renderZonesTable();
+      renderEvents($("cmdEventsList"), eventsData.events || []);
+      updateKpis(eventsData.events || []);
+      populateSessionSelect();
+    } catch (err) {
+      toast(`Failed loading dashboard: ${err.message}`, true);
+    }
+  }
+
+  function updateKpis(events) {
+    $("kpiSessions").textContent = String(state.sessions.length);
+    const totalTracks = state.sessions.reduce((acc, s) => acc + (Number(s.unique_tracks) || 0), 0);
+    $("kpiTracks").textContent = String(totalTracks);
+    $("kpiZones").textContent = String(state.zones.filter((z) => z.is_active).length);
+    $("kpiAlerts").textContent = String((events || []).filter((e) => e.event_type === "alert").length);
+  }
+
+  function fillModelSelects() {
+    const opts = state.models.map((m) => `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)} (${escapeHtml(m.task)})</option>`).join("");
+    ["liveModel", "vidModel", "benchModel"].forEach((id) => {
+      const el = $(id);
+      const prev = el.value;
+      el.innerHTML = opts;
+      if (prev && [...el.options].some((o) => o.value === prev)) el.value = prev;
+      else if (state.config?.default_model) el.value = state.config.default_model;
+    });
+  }
+
+  function renderModelsTable() {
+    const rows = state.models.filter((m) => state.taskFilter === "all" || m.task === state.taskFilter);
+    $("modelsBody").innerHTML = rows.map((m) => `
+      <tr>
+        <td class="mono"><strong>${escapeHtml(m.id)}</strong></td>
+        <td>${escapeHtml(m.family)}</td>
+        <td><span class="badge ${m.task === 'detect' ? 'b-info' : m.task === 'segment' ? 'b-vio' : 'b-warn'}">${escapeHtml(m.task)}</span></td>
+        <td class="mono">${m.params_m ?? "—"}</td>
+        <td class="mono">${m.size_mb ?? "—"}</td>
+        <td class="mono">${m.recommended_imgsz}</td>
+        <td>${m.cpu_friendly ? '<span class="badge b-ok">friendly</span>' : '<span class="badge b-warn">heavy</span>'}</td>
+        <td>${m.loaded ? '<span class="badge b-ok">loaded</span>' : m.downloaded ? '<span class="badge b-info">cached</span>' : '<span class="badge b-vio">lazy</span>'}</td>
+        <td><button class="btn btn-sm" onclick="window._selectModel('${escapeHtml(m.id)}')">Select</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="9" class="card-note">No models match filter.</td></tr>`;
+  }
+
+  window._selectModel = (id) => {
+    $("liveModel").value = id;
+    $("vidModel").value = id;
+    $("benchModel").value = id;
+    $("sideModel").textContent = id;
+    toast(`Selected model ${id}`);
+  };
+
+  document.querySelectorAll("#taskFilters button").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.taskFilter = btn.dataset.task;
+      renderModelsTable();
+    });
+  });
+
+  function renderModelConfigs(configs) {
+    $("modelConfigsBody").innerHTML = configs.map((c) => `
+      <tr>
+        <td>${escapeHtml(c.name)}</td>
+        <td class="mono">${escapeHtml(c.model_file)}</td>
+        <td class="mono">${escapeHtml(c.tracker_type)}</td>
+        <td class="mono">${c.imgsz}</td>
+        <td class="mono">${c.pixels_per_meter}</td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" class="card-note">No presets.</td></tr>`;
+  }
+
+  function renderSessionsTables() {
+    $("cmdSessionsBody").innerHTML = state.sessions.slice(0, 6).map((s) => `
+      <tr>
+        <td class="mono">${escapeHtml(s.name)}</td>
+        <td class="mono">${escapeHtml(s.tracker_type)}</td>
+        <td>${statusBadge(s.status)}</td>
+        <td class="mono">${s.unique_tracks}</td>
+        <td><button class="btn btn-sm" onclick="window._openAnalytics('${escapeHtml(s.id)}')">Inspect</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="5" class="card-note">No sessions yet.</td></tr>`;
+
+    $("historyBody").innerHTML = state.sessions.map((s) => `
+      <tr>
+        <td class="mono">${escapeHtml(s.id)}</td>
+        <td>${escapeHtml(s.name)}</td>
+        <td class="mono">${escapeHtml(s.source_type)}</td>
+        <td class="mono">${escapeHtml(s.model_name)}</td>
+        <td class="mono">${escapeHtml(s.tracker_type)}</td>
+        <td>${statusBadge(s.status)}</td>
+        <td class="mono">${s.processed_frames}/${s.total_frames}</td>
+        <td class="mono">${s.unique_tracks}</td>
+        <td style="display:flex;gap:6px">
+          <button class="btn btn-sm" onclick="window._openAnalytics('${escapeHtml(s.id)}')">Report</button>
+          <a class="btn btn-sm" href="/api/sessions/${encodeURIComponent(s.id)}/export?format=csv">CSV</a>
+          <button class="btn btn-sm btn-danger" onclick="window._deleteSession('${escapeHtml(s.id)}')">Delete</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="9" class="card-note">No sessions found.</td></tr>`;
+  }
+
+  function renderZonesTable() {
+    $("zonesBody").innerHTML = state.zones.map((z) => `
+      <tr>
+        <td><strong>${escapeHtml(z.name)}</strong></td>
+        <td><span class="badge ${z.preset_type === 'line' ? 'b-info' : 'b-vio'}">${escapeHtml(z.preset_type)}</span></td>
+        <td class="mono"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${escapeHtml(z.color)};margin-right:6px"></span>${escapeHtml(z.color)}</td>
+        <td class="mono">${z.alert_threshold}</td>
+        <td class="mono">${z.dwell_alert_sec}</td>
+        <td><button class="btn btn-sm btn-danger" onclick="window._deleteZone(${z.id})">Delete</button></td>
+      </tr>
+    `).join("") || `<tr><td colspan="6" class="card-note">No zone presets configured.</td></tr>`;
+  }
+
+  function renderEvents(container, events) {
+    if (!events || !events.length) {
+      container.innerHTML = `<div class="card-note">No events recorded.</div>`;
+      return;
+    }
+    container.innerHTML = events.slice().reverse().map((e) => {
+      const badgeCls = e.event_type === "alert" ? "b-warn" : e.event_type === "line_crossing" ? "b-info" : e.event_type.startsWith("zone") ? "b-vio" : "b-ok";
+      return `<div class="event-item">
+        <div><span class="badge ${badgeCls}" style="margin-right:8px">${escapeHtml(e.event_type)}</span>${escapeHtml(e.message)}</div>
+        <span class="mono card-note">t=${Number(e.timestamp_sec || 0).toFixed(1)}s</span>
+      </div>`;
+    }).join("");
+  }
+
+  window._openAnalytics = (id) => {
+    switchTab("analytics");
+    populateSessionSelect(id);
+    loadAnalytics(id);
+  };
+
+  window._deleteSession = async (id) => {
+    try {
+      await api(`/api/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
+      toast(`Deleted session ${id}`);
+      await loadHistoryAndZones();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+
+  window._deleteZone = async (id) => {
+    try {
+      await api(`/api/zones/${id}`, { method: "DELETE" });
+      toast(`Deleted zone preset #${id}`);
+      await loadHistoryAndZones();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  };
+
+  async function loadHistoryAndZones() {
+    try {
+      const [sData, zData, eData] = await Promise.all([
+        api("/api/sessions"),
+        api("/api/zones"),
+        api("/api/events?limit=25"),
+      ]);
+      state.sessions = sData.sessions || [];
+      state.zones = zData.zones || [];
+      renderSessionsTables();
+      renderZonesTable();
+      renderEvents($("cmdEventsList"), eData.events || []);
+      updateKpis(eData.events || []);
+      populateSessionSelect();
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  $("refreshHistoryBtn").addEventListener("click", loadHistoryAndZones);
+  $("quickRefreshBtn").addEventListener("click", bootstrap);
+  $("quickLiveBtn").addEventListener("click", () => switchTab("live"));
+  $("quickDemoBtn").addEventListener("click", () => {
+    switchTab("video");
+    startVideoJob(true);
+  });
+
+  /* Live Vision */
+  $("liveConf").addEventListener("input", (e) => { $("liveConfVal").textContent = e.target.value; });
+  $("liveIou").addEventListener("input", (e) => { $("liveIouVal").textContent = e.target.value; });
+  $("liveTracker").addEventListener("change", (e) => { $("topTracker").textContent = e.target.value; });
+  $("liveSessionLabel").textContent = state.liveSessionId;
+
+  function liveParams(imageB64) {
+    return {
+      session_id: state.liveSessionId,
+      image: imageB64,
+      model_name: $("liveModel").value || "yolo11n.pt",
+      tracker_type: $("liveTracker").value || "bytetrack",
+      conf_threshold: parseFloat($("liveConf").value) || 0.35,
+      iou_threshold: parseFloat($("liveIou").value) || 0.45,
+      imgsz: parseInt($("liveImgsz").value, 10) || 416,
+      class_filter: $("liveClasses").value.trim(),
+      pixels_per_meter: parseFloat($("livePpm").value) || 18.0,
+      detector_backend: $("liveBackend").value || "auto",
+      return_image: true,
+    };
+  }
+
+  function renderLiveResult(data) {
+    $("liveHint").style.display = "none";
+    $("liveFps").textContent = Number(data.fps || 0).toFixed(1);
+    $("liveMs").textContent = `${Math.round(Number(data.processing_ms || 0))} ms`;
+    $("liveWarning").textContent = data.warning || "";
+    const tracks = data.tracks || [];
+    const speeds = data.analytics?.track_speeds || {};
+    $("liveTrackCount").textContent = `${tracks.length} active`;
+    $("liveTracksBody").innerHTML = tracks.map((t) => {
+      const sp = speeds[String(t.track_id)] || {};
+      return `<tr>
+        <td class="mono">#${t.track_id}</td>
+        <td>${escapeHtml(t.class_name)}</td>
+        <td class="mono">${Number(t.score).toFixed(2)}</td>
+        <td class="mono">${Number(sp.measured_px_s || 0).toFixed(1)}</td>
+        <td class="mono">${Number(sp.estimated_kmh || 0).toFixed(1)}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="5" class="card-note">No objects detected.</td></tr>`;
+
+    if (data.annotated_image) {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = $("liveCanvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = data.annotated_image;
+    }
+  }
+
+  function connectWebSocket() {
+    if (state.ws && (state.ws.readyState === WebSocket.OPEN || state.ws.readyState === WebSocket.CONNECTING)) return;
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    try {
+      const ws = new WebSocket(`${proto}//${location.host}/ws/track`);
+      state.ws = ws;
+      ws.onopen = () => {
+        state.wsReady = true;
+        $("liveTransport").textContent = "WS";
+      };
+      ws.onmessage = (ev) => {
+        state.inFlightFrame = false;
+        try {
+          const data = JSON.parse(ev.data);
+          if (data.error) $("liveWarning").textContent = data.error;
+          else renderLiveResult(data);
+        } catch (_) {}
+      };
+      ws.onerror = () => { state.wsReady = false; };
+      ws.onclose = () => {
+        state.wsReady = false;
+        state.inFlightFrame = false;
+        if (state.camRunning) $("liveTransport").textContent = "HTTP fallback";
+      };
+    } catch (_) {
+      state.wsReady = false;
+    }
+  }
+
+  async function sendFrame(dataUrl) {
+    if (state.inFlightFrame) return;
+    state.inFlightFrame = true;
+    const payload = liveParams(dataUrl);
+    if (state.wsReady && state.ws && state.ws.readyState === WebSocket.OPEN) {
+      $("liveTransport").textContent = "WS";
+      state.ws.send(JSON.stringify(payload));
+      return;
+    }
+    try {
+      $("liveTransport").textContent = "HTTP";
+      const data = await api("/api/track/frame", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      renderLiveResult(data);
+    } catch (err) {
+      $("liveWarning").textContent = err.message;
+    } finally {
+      state.inFlightFrame = false;
+    }
+  }
+
+  $("startCamBtn").addEventListener("click", async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 360 }, audio: false });
+      state.camStream = stream;
+      state.camRunning = true;
+      const vid = $("webcamVideo");
+      vid.srcObject = stream;
+      await vid.play();
+      $("startCamBtn").disabled = true;
+      $("stopCamBtn").disabled = false;
+      connectWebSocket();
+
+      const off = document.createElement("canvas");
+      const octx = off.getContext("2d");
+      state.camLoopTimer = setInterval(() => {
+        if (!state.camRunning || vid.readyState < 2 || state.inFlightFrame) return;
+        off.width = Math.min(640, vid.videoWidth || 640);
+        off.height = Math.min(360, vid.videoHeight || 360);
+        octx.drawImage(vid, 0, 0, off.width, off.height);
+        sendFrame(off.toDataURL("image/jpeg", 0.72));
+      }, 220);
+      toast("Webcam stream active");
+    } catch (err) {
+      toast(`Webcam unavailable: ${err.message}`, true);
+    }
+  });
+
+  function stopWebcam() {
+    state.camRunning = false;
+    clearInterval(state.camLoopTimer);
+    if (state.camStream) {
+      state.camStream.getTracks().forEach((t) => t.stop());
+      state.camStream = null;
+    }
+    if (state.ws) { try { state.ws.close(); } catch (_) {} state.ws = null; state.wsReady = false; }
+    $("startCamBtn").disabled = false;
+    $("stopCamBtn").disabled = true;
+    $("liveTransport").textContent = "idle";
+  }
+  $("stopCamBtn").addEventListener("click", stopWebcam);
+
+  $("sendTestFrameBtn").addEventListener("click", async () => {
+    const off = document.createElement("canvas");
+    off.width = 640; off.height = 360;
+    const ctx = off.getContext("2d");
+    ctx.fillStyle = "#141210"; ctx.fillRect(0, 0, 640, 360);
+    const t = Date.now() / 1200;
+    ctx.fillStyle = "#1ea5eb"; ctx.fillRect((t * 140) % 560, 95, 76, 40);
+    ctx.fillStyle = "#41d246"; ctx.fillRect(580 - ((t * 110) % 540), 190, 38, 66);
+    ctx.fillStyle = "#f59123"; ctx.fillRect((t * 95 + 160) % 540, 250, 92, 48);
+    const prev = $("liveBackend").value;
+    if (prev === "auto") $("liveBackend").value = "synthetic";
+    await sendFrame(off.toDataURL("image/jpeg", 0.85));
+    if (prev === "auto") $("liveBackend").value = prev;
+  });
+
+  $("resetLiveBtn").addEventListener("click", async () => {
+    try {
+      await api(`/api/sessions/${encodeURIComponent(state.liveSessionId)}/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reset" }),
+      });
+    } catch (_) {}
+    state.liveSessionId = "live-" + Math.random().toString(36).slice(2, 8);
+    $("liveSessionLabel").textContent = state.liveSessionId;
+    toast("Live session reset");
+  });
+
+  /* Video Intelligence */
+  const dropzone = $("dropzone");
+  const fileInput = $("videoFileInput");
+  dropzone.addEventListener("click", () => fileInput.click());
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("drag"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("drag"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("drag");
+    const f = e.dataTransfer?.files?.[0];
+    if (f) { state.selectedUploadFile = f; $("selectedFileLabel").textContent = `${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)`; }
+  });
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files?.[0];
+    if (f) { state.selectedUploadFile = f; $("selectedFileLabel").textContent = `${f.name} (${(f.size / 1024 / 1024).toFixed(2)} MB)`; }
+  });
+
+  function setVideoControlsEnabled(enabled) {
+    ["ctrlPauseBtn", "ctrlResumeBtn", "ctrlStopBtn", "ctrlResetBtn", "openAnalyticsBtn"].forEach((id) => {
+      $(id).disabled = !enabled;
+    });
+  }
+
+  async function startVideoJob(isDemo) {
+    try {
+      let data;
+      if (isDemo) {
+        data = await api("/api/track/video", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            demo: true,
+            demo_frames: parseInt($("vidDemoFrames").value, 10) || 90,
+            model_name: $("vidModel").value || "yolo11n.pt",
+            tracker_type: $("vidTracker").value || "bytetrack",
+            conf_threshold: parseFloat($("vidConf").value) || 0.35,
+            frame_skip: parseInt($("vidSkip").value, 10) || 1,
+            pixels_per_meter: parseFloat($("vidPpm").value) || 18,
+            crowd_alert_threshold: parseInt($("vidCrowd").value, 10) || 5,
+            detector_backend: "synthetic",
+          }),
+        });
+      } else {
+        if (!state.selectedUploadFile) return toast("Select a video file first.", true);
+        const fd = new FormData();
+        fd.append("file", state.selectedUploadFile);
+        fd.append("model_name", $("vidModel").value || "yolo11n.pt");
+        fd.append("tracker_type", $("vidTracker").value || "bytetrack");
+        fd.append("conf_threshold", $("vidConf").value || "0.35");
+        fd.append("frame_skip", $("vidSkip").value || "1");
+        fd.append("pixels_per_meter", $("vidPpm").value || "18");
+        fd.append("crowd_alert_threshold", $("vidCrowd").value || "5");
+        data = await api("/api/track/video", { method: "POST", body: fd });
+      }
+
+      state.activeVideoSessionId = data.session_id;
+      $("videoSessionId").textContent = data.session_id;
+      $("videoStatusBadge").textContent = "running";
+      $("downloadVideoLink").style.display = "none";
+      $("videoHint").style.display = "grid";
+      setVideoControlsEnabled(true);
+      toast(`Started session ${data.session_id}`);
+      pollVideoSession(data.session_id);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+
+  function pollVideoSession(sid) {
+    clearInterval(state.videoPollTimer);
+    state.videoPollTimer = setInterval(async () => {
+      try {
+        const s = await api(`/api/sessions/${encodeURIComponent(sid)}`);
+        $("videoStatusBadge").textContent = s.status;
+        $("videoStatusBadge").className = `badge ${s.status === "completed" ? "b-ok" : s.status === "failed" ? "b-err" : s.status === "paused" ? "b-warn" : "b-info"}`;
+        const done = Number(s.processed_frames || 0);
+        const total = Math.max(done, Number(s.total_frames || 1));
+        const pct = Math.min(100, Math.round((done / total) * 100));
+        $("videoProgressBar").style.width = `${pct}%`;
+        $("videoProgressLabel").textContent = `${done} / ${total} frames (${pct}%)`;
+        $("vidStatTracks").textContent = String(s.unique_tracks || 0);
+        $("vidStatMs").textContent = Number(s.avg_processing_ms || 0).toFixed(1);
+
+        if (["completed", "stopped", "failed"].includes(s.status)) {
+          clearInterval(state.videoPollTimer);
+          await loadHistoryAndZones();
+          if (s.has_video) {
+            const url = `/api/sessions/${encodeURIComponent(sid)}/video`;
+            $("annotatedVideo").src = url;
+            $("videoHint").style.display = "none";
+            $("downloadVideoLink").href = url;
+            $("downloadVideoLink").style.display = "inline-flex";
+          }
+          if (s.status === "completed") toast(`Session ${sid} completed!`);
+          if (s.status === "failed") toast(`Session failed: ${s.error_message || "error"}`, true);
+        }
+      } catch (_) {
+        clearInterval(state.videoPollTimer);
+      }
+    }, 800);
+  }
+
+  $("startDemoBtn").addEventListener("click", () => startVideoJob(true));
+  $("startUploadBtn").addEventListener("click", () => startVideoJob(false));
+  $("openAnalyticsBtn").addEventListener("click", () => state.activeVideoSessionId && window._openAnalytics(state.activeVideoSessionId));
+
+  async function sendControl(action) {
+    if (!state.activeVideoSessionId) return;
+    try {
+      const res = await api(`/api/sessions/${encodeURIComponent(state.activeVideoSessionId)}/control`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      $("videoStatusBadge").textContent = res.status;
+      toast(`Session ${action}: ${res.status}`);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+  $("ctrlPauseBtn").addEventListener("click", () => sendControl("pause"));
+  $("ctrlResumeBtn").addEventListener("click", () => sendControl("resume"));
+  $("ctrlStopBtn").addEventListener("click", () => sendControl("stop"));
+  $("ctrlResetBtn").addEventListener("click", () => sendControl("reset"));
+
+  /* Analytics */
+  function populateSessionSelect(preferredId = null) {
+    const sel = $("analyticsSessionSelect");
+    const prev = preferredId || sel.value;
+    sel.innerHTML = state.sessions.map((s) => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.id)})</option>`).join("") || `<option value="">No sessions</option>`;
+    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  }
+
+  async function loadAnalytics(id) {
+    const sid = id || $("analyticsSessionSelect").value;
+    if (!sid) return;
+    try {
+      const data = await api(`/api/sessions/${encodeURIComponent(sid)}`);
+      const sum = data.summary || {};
+      const crowd = sum.crowd_density || {};
+      $("anDensityVal").textContent = Number(crowd.avg_score || 0).toFixed(3);
+      $("anDensityLevel").textContent = crowd.level || "low";
+      $("anDensityBar").style.width = `${Math.min(100, Math.round((crowd.avg_score || 0) * 100))}%`;
+      $("anDensitySub").textContent = `Peak: ${Number(crowd.peak_score || 0).toFixed(3)} | Threshold: ${crowd.alert_threshold || 6}`;
+      $("anCalibrationNote").textContent = `${sum.calibration?.pixels_per_meter ?? data.pixels_per_meter} px/m (measured px/s vs calibrated km/h)`;
+
+      const lines = sum.line_counts || {};
+      $("anLinesBody").innerHTML = Object.entries(lines).map(([name, c]) =>
+        `<tr><td>${escapeHtml(name)}</td><td class="mono">${c.in || 0}</td><td class="mono">${c.out || 0}</td><td class="mono"><strong>${c.total || 0}</strong></td></tr>`
+      ).join("") || `<tr><td colspan="4" class="card-note">No line crossings.</td></tr>`;
+
+      const zones = sum.zones || {};
+      $("anZonesBody").innerHTML = Object.entries(zones).map(([name, z]) =>
+        `<tr><td>${escapeHtml(name)}</td><td class="mono">${z.total_visits || 0}</td><td class="mono">${z.peak_occupancy || 0}</td><td class="mono">${Number(z.avg_dwell_sec || 0).toFixed(2)}s</td></tr>`
+      ).join("") || `<tr><td colspan="4" class="card-note">No zone metrics.</td></tr>`;
+
+      const tracks = sum.tracks || [];
+      $("anSpeedBody").innerHTML = tracks.map((r) => `
+        <tr>
+          <td class="mono">#${r.track_id}</td>
+          <td>${escapeHtml(r.class_name)}</td>
+          <td class="mono">${Number(r.distance_px || 0).toFixed(1)}</td>
+          <td class="mono">${Number(r.avg_speed_px_s || 0).toFixed(2)}</td>
+          <td class="mono">${Number(r.estimated_avg_kmh || 0).toFixed(2)}</td>
+          <td class="mono">${Number(r.estimated_peak_kmh || 0).toFixed(2)}</td>
+          <td class="mono">${Number(r.total_dwell_sec || 0).toFixed(2)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="card-note">No track records.</td></tr>`;
+
+      $("exportCsvBtn").href = `/api/sessions/${encodeURIComponent(sid)}/export?format=csv`;
+      $("exportJsonBtn").href = `/api/sessions/${encodeURIComponent(sid)}/export?format=json`;
+      $("exportMdBtn").href = `/api/sessions/${encodeURIComponent(sid)}/export?format=md`;
+
+      const hm = $("heatmapImg");
+      hm.src = `/api/sessions/${encodeURIComponent(sid)}/heatmap?ts=${Date.now()}`;
+      hm.onload = () => { hm.style.display = "block"; $("heatmapHint").style.display = "none"; };
+      hm.onerror = () => { hm.style.display = "none"; $("heatmapHint").style.display = "grid"; };
+
+      const evts = data.events?.length ? data.events : (sum.recent_events || []);
+      $("anEventsCount").textContent = `${evts.length} events`;
+      renderEvents($("anEventsList"), evts);
+    } catch (err) {
+      toast(err.message, true);
+    }
+  }
+  $("loadAnalyticsBtn").addEventListener("click", () => loadAnalytics());
+
+  /* Benchmark */
+  $("runBenchBtn").addEventListener("click", async () => {
+    const btn = $("runBenchBtn");
+    btn.disabled = true;
+    $("benchResult").textContent = "Running benchmark...";
+    try {
+      const res = await api("/api/models/benchmark", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model_name: $("benchModel").value,
+          imgsz: parseInt($("benchImgsz").value, 10),
+          iterations: parseInt($("benchIter").value, 10),
+          backend: $("benchBackend").value,
+        }),
+      });
+      $("benchResult").innerHTML = `
+        <div style="display:grid;gap:4px;color:var(--text)">
+          <div>Backend: <span class="badge b-info">${escapeHtml(res.backend)}</span> &nbsp; Task: <span class="mono">${escapeHtml(res.task)}</span></div>
+          <div>Avg: <strong class="mono">${res.avg_ms} ms</strong> | Min: <span class="mono">${res.min_ms} ms</span> | Max: <span class="mono">${res.max_ms} ms</span> | Est. FPS: <strong class="mono">${res.estimated_fps}</strong></div>
+          ${res.warning ? `<div style="color:var(--warn)">${escapeHtml(res.warning)}</div>` : ""}
+        </div>`;
+    } catch (err) {
+      $("benchResult").innerHTML = `<span style="color:var(--danger)">${escapeHtml(err.message)}</span>`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  /* Zone preset CRUD */
+  $("saveZoneBtn").addEventListener("click", async () => {
+    try {
+      const name = $("zoneName").value.trim();
+      if (!name) return toast("Preset name is required.", true);
+      const pts = JSON.parse($("zonePoints").value);
+      const labels = $("zoneInLabel").value.split(",").map((s) => s.trim());
+      await api("/api/zones", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          preset_type: $("zoneType").value,
+          geometry: { points: pts },
+          color: $("zoneColor").value.trim() || "#34d399",
+          alert_threshold: parseInt($("zoneAlert").value, 10) || 0,
+          dwell_alert_sec: parseFloat($("zoneDwell").value) || 0,
+          direction_labels: { in: labels[0] || "IN", out: labels[1] || "OUT" },
+          is_active: true,
+        }),
+      });
+      $("zoneName").value = "";
+      toast(`Saved preset "${name}"`);
+      await loadHistoryAndZones();
+    } catch (err) {
+      toast(`Invalid preset: ${err.message}`, true);
+    }
+  });
+
+  // Boot
+  bootstrap();
+})();
+</script>
+</body>
+</html>

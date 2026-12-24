@@ -1,0 +1,52 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Runtime data, databases, model weights & logs
+data/
+models/
+ATG_ObjectTracking/data/
+ATG_ObjectTracking/models/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+logs/
+tmp/
+temp/
+
+# Generated exports / media
+*.mp4
+*.avi
+*.mov
+*.mkv
+
+# IDE / OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

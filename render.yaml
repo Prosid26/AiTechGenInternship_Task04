@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: objecttracking-api
+    runtime: python
+    region: oregon
+    plan: free
+    rootDir: ATG_ObjectTracking
+    buildCommand: pip install --upgrade pip && pip install -r requirements-prod.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*' --timeout-keep-alive 30
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: APP_ENV
+        value: "production"
+      - key: LOG_LEVEL
+        value: "INFO"
+      - key: DATA_DIR
+        value: "data"
+      - key: MODEL_DIR
+        value: "models"
+      - key: VISION_ALLOW_SQLITE_FALLBACK
+        value: "1"
+      - key: DEFAULT_MODEL
+        value: "yolo11n.pt"
+      - key: CONF_THRESHOLD
+        value: "0.35"
+      - key: OMP_NUM_THREADS
+        value: "1"

@@ -1,0 +1,106 @@
+name: Render Keep-Alive Monitor
+
+on:
+  schedule:
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: render-keepalive-monitor
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ping-health:
+    name: Ping Render /health endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: ${{ vars.RENDER_BACKEND_URL }}
+      HEALTH_PATH: ${{ vars.RENDER_HEALTH_PATH || '/health' }}
+    steps:
+      - name: Check service health with bounded retries
+        id: health_check
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${BASE_URL:-}" ]; then
+            echo "### Render Keep-Alive Skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Repository variable \`RENDER_BACKEND_URL\` is not configured." >> "$GITHUB_STEP_SUMMARY"
+            echo "Add \`RENDER_BACKEND_URL\` (e.g. \`https://objecttracking-api.onrender.com\`) under Settings -> Secrets and variables -> Actions -> Variables." >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::RENDER_BACKEND_URL variable is not set; skipping keep-alive ping."
+            exit 0
+          fi
+
+          CLEAN_BASE="${BASE_URL%/}"
+          CLEAN_PATH="/${HEALTH_PATH#/}"
+          TARGET_URL="${CLEAN_BASE}${CLEAN_PATH}"
+
+          MAX_ATTEMPTS=4
+          BACKOFF=5
+          STATUS_CODE="000"
+          BODY=""
+          ELAPSED="0"
+          ATTEMPT_USED=0
+          SUCCESS=false
+
+          for ATTEMPT in $(seq 1 "$MAX_ATTEMPTS"); do
+            ATTEMPT_USED="$ATTEMPT"
+            START_TS=$(date +%s%3N)
+            TMP_BODY=$(mktemp)
+
+            set +e
+            STATUS_CODE=$(curl -sS -o "$TMP_BODY" -w "%{http_code}" \
+              --connect-timeout 10 \
+              --max-time 60 \
+              -H "User-Agent: ATG-ObjectTracking-KeepAlive/1.0" \
+              "$TARGET_URL")
+            CURL_EXIT=$?
+            set -e
+
+            END_TS=$(date +%s%3N)
+            ELAPSED=$((END_TS - START_TS))
+            BODY=$(head -c 500 "$TMP_BODY" 2>/dev/null || true)
+            rm -f "$TMP_BODY"
+
+            echo "Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: curl_exit=${CURL_EXIT} http=${STATUS_CODE} latency=${ELAPSED}ms"
+
+            if [ "$CURL_EXIT" -eq 0 ] && [ "$STATUS_CODE" -ge 200 ] && [ "$STATUS_CODE" -lt 300 ]; then
+              SUCCESS=true
+              break
+            fi
+
+            if [ "$ATTEMPT" -lt "$MAX_ATTEMPTS" ]; then
+              echo "Retrying in ${BACKOFF}s..."
+              sleep "$BACKOFF"
+              BACKOFF=$((BACKOFF * 2))
+            fi
+          done
+
+          TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          {
+            echo "### Render Keep-Alive Summary"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Timestamp (UTC) | \`${TIMESTAMP}\` |"
+            echo "| Target URL | \`${TARGET_URL}\` |"
+            echo "| Result | $([ "$SUCCESS" = true ] && echo 'OK' || echo 'FAILED') |"
+            echo "| HTTP Status | \`${STATUS_CODE}\` |"
+            echo "| Attempts | \`${ATTEMPT_USED}/${MAX_ATTEMPTS}\` |"
+            echo "| Latency | \`${ELAPSED} ms\` |"
+            echo ""
+            echo "**Response snippet:**"
+            echo '```json'
+            echo "${BODY}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$SUCCESS" != true ]; then
+            echo "::error::Health check failed for ${TARGET_URL} (last HTTP status: ${STATUS_CODE})"
+            exit 1
+          fi
